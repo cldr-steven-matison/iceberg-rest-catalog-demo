@@ -4,13 +4,14 @@
 # Param Context -> StandardOauth2AccessTokenProvider (Knox) -> RESTCatalogService -> PutIceberg.
 # Purpose: prove the jackson NoClassDefFoundError (PropertyNamingStrategy$KebabCaseStrategy) is GONE.
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 B="https://mynifi-web.cfm-streaming.svc.cluster.local:8443/nifi-api"
 CID="$1"; SECRET="$2"; GW="$3"; DL="$4"
 TOKEN_URL="https://$GW/$DL/cdp-datashare-access/knoxtoken/api/v2/token"
 REST_URI="https://$GW/$DL/cdp-datashare-access/iceberg-rest"
 j() { jq -r "$1"; }
 
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678")
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD")
 AUTH="Authorization: Bearer $T"
 h() { echo "-H"; echo "$1"; }
 

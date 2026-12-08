@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove ONLY the issue-#151 DBCP write demo: the IcebergImpalaDbcpDemo process group
+# Remove ONLY the DBCP write demo: the IcebergImpalaDbcpDemo process group
 # and its iceberg-dbcp-params parameter context. Selects strictly by name, so the
 # REST-catalog demo (IcebergNativeCatalogDemo / iceberg-demo-params) is never touched.
 # Does NOT drop the Impala table -- run `python impala.py` + DROP TABLE by hand if wanted.
@@ -8,10 +8,10 @@ cd "$(dirname "$0")"
 . ./env.sh
 
 kubectl exec -i "$NIFI_POD" -n "$NIFI_NS" -c "$NIFI_CTR" -- sh -s -- \
-  "$NIFI_API" "$NIFI_USER" "$NIFI_PASS" "$PG_NAME" "$PC_NAME" <<'INNER'
+  "$NIFI_API" "$NIFI_USER" "$NIFI_PASSWORD" "$PG_NAME" "$PC_NAME" <<'INNER'
 set -eu
 API="$1"; NU="$2"; NP="$3"; PGN="$4"; PCN="$5"
-T=$(curl -sk -X POST "$API/access/token" -d "username=$NU&password=$NP")
+T=$(curl -sk -X POST "$API/access/token" --data-urlencode "username=$NU" --data-urlencode "password=$NP")
 AUTH="Authorization: Bearer $T"
 g(){ curl -sk -H "$AUTH" "$@"; }
 put(){ curl -sk -H "$AUTH" -X PUT "$1" -H 'Content-Type: application/json' -d "$2"; }

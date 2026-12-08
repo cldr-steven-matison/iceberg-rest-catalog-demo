@@ -10,6 +10,7 @@
 # MANUAL PREREQS (interactive):
 #   aws sso login --profile cldr-se
 #   cdp configure                       # only if the CDP API key was rotated/deleted
+#   export CDP_DOMAIN=<env-short>.<tenant-id>.cloudera.site   # your tenant DNS suffix (common.sh requires it)
 #   ~/Documents/GitHub/iceberg-rest-catalog-demo/.workload.creds must exist (workload password)
 #
 # Step 8 (re-wire a local minikube NiFi flow with the fresh creds) runs only with NIFI_REWIRE=1.
@@ -107,15 +108,16 @@ NIFI_NS=cfm-streaming
 if [ "${NIFI_REWIRE:-0}" != "1" ]; then
   echo "   skipped (set NIFI_REWIRE=1 to run it). Fresh NiFi creds: $DEMO/credentials-nifi.json"
 elif kubectl -n "$NIFI_NS" get pod nifi-client >/dev/null 2>&1; then
+  : "${NIFI_USER:?set NIFI_USER (NiFi single-user login) for NIFI_REWIRE=1}" "${NIFI_PASSWORD:?set NIFI_PASSWORD for NIFI_REWIRE=1}"
   CID_N=$(jq -r '.clientId' "$DEMO/credentials-nifi.json")
   SEC_N=$(jq -r '.secret'   "$DEMO/credentials-nifi.json")
   kubectl -n "$NIFI_NS" cp "$DEMO/nifi/rewire-nifi-creds.sh" nifi-client:/tmp/rewire-nifi-creds.sh
   kubectl -n "$NIFI_NS" cp "$DEMO/nifi/refresh-oauth.sh"     nifi-client:/tmp/refresh-oauth.sh
   # 1) push fresh creds into the Parameter Context bound to the live PG
-  kubectl -n "$NIFI_NS" exec -i nifi-client -- sh /tmp/rewire-nifi-creds.sh "$CID_N" "$SEC_N" || \
+  kubectl -n "$NIFI_NS" exec -i nifi-client -- env NIFI_USER="$NIFI_USER" NIFI_PASSWORD="$NIFI_PASSWORD" sh /tmp/rewire-nifi-creds.sh "$CID_N" "$SEC_N" || \
     echo "   (param-context update reported an issue — check output above)"
   # 2) cycle KnoxOAuth2 + CdpRestCatalog so a fresh token is minted against the new sandbox
-  kubectl -n "$NIFI_NS" exec -i nifi-client -- sh /tmp/refresh-oauth.sh || \
+  kubectl -n "$NIFI_NS" exec -i nifi-client -- env NIFI_USER="$NIFI_USER" NIFI_PASSWORD="$NIFI_PASSWORD" sh /tmp/refresh-oauth.sh || \
     echo "   (oauth refresh reported an issue — check output above)"
 else
   echo "   nifi-client pod not found in $NIFI_NS — skipping NiFi re-wire."
@@ -124,9 +126,9 @@ else
   echo "     2) kubectl -n $NIFI_NS run nifi-client --image=badouralix/curl-jq --restart=Never --command -- sleep 10800"
   echo "     3) kubectl cp the mTLS cert from secret mynifi-cfm-operator-user-cert (human step)"
   echo "     4) kubectl -n $NIFI_NS cp nifi/rewire-nifi-creds.sh nifi-client:/tmp/ && \\"
-  echo "        kubectl -n $NIFI_NS exec -i nifi-client -- sh /tmp/rewire-nifi-creds.sh <clientId> <secret>"
+  echo "        kubectl -n $NIFI_NS exec -i nifi-client -- env NIFI_USER=<user> NIFI_PASSWORD=<password> sh /tmp/rewire-nifi-creds.sh <clientId> <secret>"
   echo "     5) kubectl -n $NIFI_NS cp nifi/refresh-oauth.sh nifi-client:/tmp/ && \\"
-  echo "        kubectl -n $NIFI_NS exec -i nifi-client -- sh /tmp/refresh-oauth.sh"
+  echo "        kubectl -n $NIFI_NS exec -i nifi-client -- env NIFI_USER=<user> NIFI_PASSWORD=<password> sh /tmp/refresh-oauth.sh"
   echo "   Fresh NiFi creds are in $DEMO/credentials-nifi.json."
 fi
 

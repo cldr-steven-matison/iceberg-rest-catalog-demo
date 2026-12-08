@@ -3,11 +3,12 @@
 # RESTCatalogService. Knox purged the cached token (sandbox restart -> 401 "Unknown token").
 # State-only /run-status calls (safe for the sensitive Client secret). Processors are STOPPED.
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 B="https://mynifi-web.cfm-streaming.svc.cluster.local:8443/nifi-api"
 RC=f79031bf-019f-1000-ffff-ffffc1e8f614   # CdpRestCatalog (RESTCatalogService)
 OA=f820761c-019f-1000-0000-00003bc01d06   # KnoxOAuth2 (OAuth token provider)
 j() { jq -r "$1"; }
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678"); AUTH="Authorization: Bearer $T"
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD"); AUTH="Authorization: Bearer $T"
 
 setcs() { # id state
   local id="$1" want="$2"

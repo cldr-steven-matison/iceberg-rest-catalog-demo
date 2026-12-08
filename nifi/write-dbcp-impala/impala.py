@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Impala-API side of the NiFi DBCP write demo (issue #151).
+"""Impala-API side of the NiFi DBCP write demo.
 
 Reuses the exact Knox/LDAP Impala Data Hub connection that seed-impala.py proves
 reachable. Two jobs, neither of which touches NiFi:
@@ -22,7 +22,9 @@ import os
 import sys
 from impala.dbapi import connect
 
-HOST = "srm-iceberg-impala-master0.srm-iceb.a465-9q4k.cloudera.site"
+if not os.environ.get("CDP_DOMAIN"):
+    sys.exit("set CDP_DOMAIN, e.g. export CDP_DOMAIN=<env-short>.<tenant-id>.cloudera.site")
+HOST = f"srm-iceberg-impala-master0.{os.environ['CDP_DOMAIN']}"
 PORT = 443
 HTTP_PATH = "srm-iceberg-impala/cdp-proxy-api/impala"
 USER = os.environ.get("WORKLOAD_USER", "steven.matison")

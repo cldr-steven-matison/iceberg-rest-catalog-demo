@@ -1,0 +1,7 @@
+iceberg-rest-catalog-demo
+Copyright 2026 Cloudera, Inc.
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+nifi/jackson-fix/jackson-databind-2.20.1-patched.jar is a patched build of FasterXML
+jackson-databind (https://github.com/FasterXML/jackson-databind), Apache License 2.0.

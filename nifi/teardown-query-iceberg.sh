@@ -2,10 +2,11 @@
 # Remove the QueryIceberg processor + its connections + its funnels (clean slate for rebuild).
 # Deletes ONLY components recorded in /tmp/qi-id.txt and /tmp/qi-conns.txt (GetIceberg untouched).
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 B="https://mynifi-web.cfm-streaming.svc.cluster.local:8443/nifi-api"
 QI=$(cut -d= -f2 /tmp/qi-id.txt)
 j() { jq -r "$1"; }
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678"); AUTH="Authorization: Bearer $T"
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD"); AUTH="Authorization: Bearer $T"
 
 # stop the processor first
 r=$(curl -sk -H "$AUTH" "$B/processors/$QI" | j ".revision.version")

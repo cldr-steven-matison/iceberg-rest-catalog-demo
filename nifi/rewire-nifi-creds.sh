@@ -10,6 +10,7 @@
 # masked "********" (skill rule: never write a masked secret back). After this, cycle the OAuth
 # provider with refresh-oauth.sh so a token is minted against the new sandbox.
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 CID="$1"; SEC="$2"
 [ -n "$CID" ] && [ -n "$SEC" ] || { echo "usage: sh rewire-nifi-creds.sh <clientId> <clientSecret>"; exit 2; }
 
@@ -17,7 +18,7 @@ B="https://mynifi-web.cfm-streaming.svc.cluster.local:8443/nifi-api"
 PG=f79030ac-019f-1000-0000-000005ef9ce5   # IcebergRESTCatalogDemo (surviving flow)
 j() { jq -r "$1"; }
 
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678")
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD")
 AUTH="Authorization: Bearer $T"
 
 # Resolve the Parameter Context bound to the live PG.
@@ -59,9 +60,9 @@ curl -sk -H "$AUTH" -X DELETE "$B/parameter-contexts/$CTX/update-requests/$REQ" 
 echo "client_id + client_secret updated on $CTX_NAME."
 
 # --- Ensure KnoxOAuth2 references the parameters (not a stale literal clientId) ---
-# Incident (2026-08-17, #162): the KnoxOAuth2 CS had its Client ID hardcoded to a dead clientId
-# (baked in when the flow was originally imported), so the Parameter Context update above had NO
-# effect and the flow 401'd at runtime ("OAuth2 access token request failed [HTTP 401]") even
+# Repair: the KnoxOAuth2 CS can have its Client ID hardcoded to a dead clientId
+# (baked in when the flow was imported), so the Parameter Context update above has no
+# effect and the flow 401s at runtime ("OAuth2 access token request failed [HTTP 401]") even
 # though the fresh creds authenticate fine via a direct curl. This repair points the CS
 # Client ID/secret at the params. Idempotent: only cycles the CS if it isn't already a ref.
 OA=f820761c-019f-1000-0000-00003bc01d06   # KnoxOAuth2 (OAuth token provider)

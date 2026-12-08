@@ -24,7 +24,8 @@ spec:
             - name: HOME
               value: /tmp
             - name: GW
-              value: srm-iceberg-aw-dl-gateway.srm-iceb.a465-9q4k.cloudera.site
+              # Set this to your DataLake gateway host: srm-iceberg-aw-dl-gateway.<env-short>.<tenant-id>.cloudera.site
+              value: <datalake-gateway-host>
             - name: DL
               value: srm-iceberg-aw-dl
             - name: CDP_JWT

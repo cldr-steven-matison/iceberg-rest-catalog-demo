@@ -1,15 +1,17 @@
 #!/bin/sh
-# GetIceberg (custom native read processor, #154) demo flow on the iceberg-lab profile.
+# GetIceberg (custom native read processor) demo flow on the iceberg-lab profile.
 # Built via the single-user BEARER token over the minikube tunnel (no mTLS cert).
 #   Param Context -> StandardOauth2AccessTokenProvider (Knox) -> RESTCatalogService
 #                 -> GetIceberg(poc_uc2.airlines) -> JsonRecordSetWriter -> funnel.
-# Creds sourced from credentials-nifi.json (iceberg-consumer-nifi, id14). Nothing secret is echoed.
+# Creds sourced from credentials-nifi.json (the iceberg-consumer-nifi external user). Nothing secret is echoed.
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 HERE=$(cd "$(dirname "$0")/.." && pwd)                 # iceberg-rest-catalog-demo/
 CREDS="$HERE/credentials-nifi.json"
 CID=$(python3 -c "import json;print(json.load(open('$CREDS'))['clientId'])")
 SECRET=$(python3 -c "import json;print(json.load(open('$CREDS'))['secret'])")
-GW=srm-iceberg-aw-dl-gateway.srm-iceb.a465-9q4k.cloudera.site
+: "${CDP_DOMAIN:?set CDP_DOMAIN, e.g. export CDP_DOMAIN=<env-short>.<tenant-id>.cloudera.site}"
+GW="srm-iceberg-aw-dl-gateway.$CDP_DOMAIN"
 DL=srm-iceberg-aw-dl
 NS=poc_uc2
 TBL=airlines
@@ -19,7 +21,7 @@ TOKEN_URL="https://$GW/$DL/cdp-datashare-access/knoxtoken/api/v2/token"
 REST_URI="https://$GW/$DL/cdp-datashare-access/iceberg-rest"
 j() { jq -r "$1"; }
 
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678")
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD")
 AUTH="Authorization: Bearer $T"
 
 ROOT=$(curl -sk -H "$AUTH" "$B/flow/process-groups/root" | j ".processGroupFlow.id")
@@ -41,7 +43,7 @@ OA=$(curl -sk -H "$AUTH" -X POST "$B/process-groups/$PG/controller-services" -H 
   -d "{\"revision\":{\"version\":0},\"component\":{\"type\":\"org.apache.nifi.oauth2.StandardOauth2AccessTokenProvider\",\"name\":\"KnoxOAuth\",\"properties\":{\"Authorization Server URL\":\"$TOKEN_URL\",\"Grant Type\":\"client_credentials\",\"Client Authentication Strategy\":\"Request Body\",\"Client ID\":\"#{client_id}\",\"Client secret\":\"#{client_secret}\"}}}" | j ".component.id")
 echo "OA=$OA"
 
-# RESTCatalogService (native Cloudera CS) - Catalog URI + OAuth2 provider (no warehouse, per #152)
+# RESTCatalogService (native Cloudera CS) - Catalog URI + OAuth2 provider (no warehouse)
 RC=$(curl -sk -H "$AUTH" -X POST "$B/process-groups/$PG/controller-services" -H 'Content-Type: application/json' \
   -d "{\"revision\":{\"version\":0},\"component\":{\"type\":\"com.cloudera.nifi.services.iceberg.RESTCatalogService\",\"name\":\"CdpRestCatalog\",\"properties\":{\"Catalog URI\":\"$REST_URI\",\"OAuth2 Access Token Provider\":\"$OA\"}}}" | j ".component.id")
 echo "RC=$RC"

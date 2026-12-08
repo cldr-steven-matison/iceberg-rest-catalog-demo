@@ -8,7 +8,10 @@
 # copy. Athena Spark egresses from an AWS-managed VPC (non-fixed IP) → the DataLake
 # knox SG must allow 0.0.0.0/0 on 443 for this to connect.
 
-GW    = "srm-iceberg-aw-dl-gateway.srm-iceb.a465-9q4k.cloudera.site"
+import os
+if "CDP_GATEWAY_HOST" not in os.environ:
+    raise RuntimeError("set CDP_GATEWAY_HOST to your DataLake gateway host, e.g. srm-iceberg-aw-dl-gateway.<env-short>.<tenant-id>.cloudera.site")
+GW    = os.environ["CDP_GATEWAY_HOST"]
 DL    = "srm-iceberg-aw-dl"
 URI   = f"https://{GW}/{DL}/cdp-datashare-access/iceberg-rest"   # base URI, client appends /v1
 TOKEN = "__CDP_JWT__"   # replaced at submit time with a fresh Knox JWT — do NOT commit populated

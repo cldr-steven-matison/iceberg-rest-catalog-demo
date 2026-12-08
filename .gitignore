@@ -25,3 +25,6 @@ __pycache__/
 nifi/write-native/trust/
 nifi/write-native/cdp-conf/
 nifi/write-native/flow-backups/
+
+# Local settings: CDP_DOMAIN, NIFI_USER, NIFI_PASSWORD (see README)
+local.env

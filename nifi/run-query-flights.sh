@@ -1,12 +1,13 @@
 #!/bin/sh
-# RUN_ONCE the QueryIceberg processor (#156) and read back per-relationship proof attributes
+# RUN_ONCE the QueryIceberg processor and read back per-relationship proof attributes
 # + content. Reads /tmp/qf-id.txt and /tmp/qf-conns.txt written by build-query-iceberg.sh.
 # Run from inside the nifi-client pod.
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 B="https://mynifi-web.cfm-streaming.svc.cluster.local:8443/nifi-api"
 QI=$(cut -d= -f2 /tmp/qf-id.txt)
 j() { jq -r "$1"; }
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678"); AUTH="Authorization: Bearer $T"
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD"); AUTH="Authorization: Bearer $T"
 
 echo "=== RUN_ONCE QueryIceberg $QI ==="
 r=$(curl -sk -H "$AUTH" "$B/processors/$QI" | j ".revision.version")

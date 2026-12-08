@@ -54,7 +54,7 @@ SG_ID=$(q describe-security-groups \
   --query 'SecurityGroups[0].GroupId' --output text 2>/dev/null || true)
 if [[ "$SG_ID" == "None" || -z "$SG_ID" ]]; then
   SG_ID=$(q create-security-group --group-name "$SG_NAME" --vpc-id "$VPC_ID" \
-    --description "Bastion SSH access for the Mac (iceberg demo #190)" \
+    --description "Bastion SSH access for the Mac (iceberg demo)" \
     --tag-specifications "ResourceType=security-group,Tags=[{Key=Name,Value=$SG_NAME},{Key=owner,Value=steven.matison},{Key=project,Value=iceberg-rest-catalog-demo}]" \
     --query 'GroupId' --output text)
   echo "Created SG $SG_ID"

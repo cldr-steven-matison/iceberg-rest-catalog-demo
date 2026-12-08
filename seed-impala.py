@@ -10,7 +10,9 @@ import sys
 from impala.dbapi import connect
 
 # semi-private env: workers/master are on private subnets; reach Impala via the public Knox gateway
-HOST = "srm-iceberg-impala-gateway.srm-iceb.a465-9q4k.cloudera.site"
+if not os.environ.get("CDP_DOMAIN"):
+    sys.exit("set CDP_DOMAIN, e.g. export CDP_DOMAIN=<env-short>.<tenant-id>.cloudera.site")
+HOST = f"srm-iceberg-impala-gateway.{os.environ['CDP_DOMAIN']}"
 PORT = 443
 HTTP_PATH = "srm-iceberg-impala/cdp-proxy-api/impala"
 USER = os.environ.get("WORKLOAD_USER", "steven.matison")

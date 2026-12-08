@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build the NiFi -> Impala Data Hub Iceberg write flow (issue #151), isolated in its
+# Build the NiFi -> Impala Data Hub Iceberg write flow, isolated in its
 # own process group. Idempotent: re-running deletes and rebuilds only this PG + its
 # parameter context, touching nothing else (the REST-catalog demo is untouched).
 #
 #   GenerateFlowFile (our own JSON rows) -> PutDatabaseRecord -> ImpalaConnectionPool
 #
 # The workload password is read from ../../.workload.creds and written ONLY into the
-# parameter context (write-only, sensitive) -- never a processor literal (rule 2).
+# parameter context (write-only, sensitive) -- never a processor literal.
 # DDL + verification are handled by impala.py, not NiFi.
 #
 # Built STOPPED. Start it from the NiFi UI (or `nifi start`) once impala.py create
@@ -23,7 +23,7 @@ ROWS='[{"id":1,"msg":"hello from nifi dbcp","source":"PutDatabaseRecord","ts":"2
 
 echo "Building PG '$PG_NAME' on $NIFI_POD ($NIFI_NS) ..."
 kubectl exec -i "$NIFI_POD" -n "$NIFI_NS" -c "$NIFI_CTR" -- sh -s -- \
-  "$NIFI_API" "$NIFI_USER" "$NIFI_PASS" "$PG_NAME" "$PC_NAME" \
+  "$NIFI_API" "$NIFI_USER" "$NIFI_PASSWORD" "$PG_NAME" "$PC_NAME" \
   "$IMPALA_HOST" "$IMPALA_PORT" "$IMPALA_HTTPPATH" "$WORKLOAD_USER" "$WP" \
   "$DB_SCHEMA" "$SINK_TABLE" "$TRUSTSTORE" "$TRUSTSTORE_PASS" "$ROWS" <<'INNER'
 set -eu
@@ -31,7 +31,7 @@ API="$1"; NU="$2"; NP="$3"; PGN="$4"; PCN="$5"
 IHOST="$6"; IPORT="$7"; IHTTP="$8"; WU="$9"; WP="${10}"
 SCHEMA="${11}"; TABLE="${12}"; TS="${13}"; TSP="${14}"; ROWS="${15}"
 
-T=$(curl -sk -X POST "$API/access/token" -d "username=$NU&password=$NP")
+T=$(curl -sk -X POST "$API/access/token" --data-urlencode "username=$NU" --data-urlencode "password=$NP")
 AUTH="Authorization: Bearer $T"
 g(){ curl -sk -H "$AUTH" "$@"; }
 post(){ curl -sk -H "$AUTH" -X POST "$1" -H 'Content-Type: application/json' -d "$2"; }

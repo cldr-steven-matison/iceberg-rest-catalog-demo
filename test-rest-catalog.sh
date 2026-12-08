@@ -4,7 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-DL_HOST="srm-iceberg-aw-dl-gateway.srm-iceb.a465-9q4k.cloudera.site"
+[ -f local.env ] && . ./local.env
+: "${CDP_DOMAIN:?set CDP_DOMAIN, e.g. export CDP_DOMAIN=<env-short>.<tenant-id>.cloudera.site}"
+DL_HOST="srm-iceberg-aw-dl-gateway.$CDP_DOMAIN"
 DL_NAME="srm-iceberg-aw-dl"
 BASE="https://${DL_HOST}/${DL_NAME}/cdp-datashare-access"
 DB="${1:-poc_uc2}"
@@ -30,8 +32,8 @@ echo "# Step 4 — load table ${DB}.${TABLE} (vended-creds keys shown, secrets r
 # Runtime 7.3.2 (CM 7.13.2.10000+) moved vended creds out of top-level `.config` into the Iceberg
 # REST `storage-credentials[]` array (per the evolved REST spec). Older runtimes returned them in
 # `.config`. Merge both so this validates on either, and send the delegation header that unlocks
-# the datashare S3 read creds. (Pre-2026-09 the header was optional; the storage-credentials shape
-# is what silently broke the old `.config`-only check — see #268.)
+# the datashare S3 read creds. (The storage-credentials shape is what silently breaks a `.config`-only
+# check.)
 curl -sk -H "Authorization: Bearer ${JWT}" \
   -H "X-Iceberg-Access-Delegation: vended-credentials" \
   "${BASE}/iceberg-rest/v1/namespaces/${DB}/tables/${TABLE}" \

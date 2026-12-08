@@ -31,7 +31,12 @@ KEYPAIR="$PREFIX-keypair"
 BASTION_NAME="$PREFIX-bastion"
 BASTION_SG="$PREFIX-bastion-sg"
 TRINO_VW="srm-trino-vw"
-GW="$PREFIX-aw-dl-gateway.srm-iceb.a465-9q4k.cloudera.site"   # stable for this tenant + prefix
+# Tenant DNS suffix: <env-short>.<tenant-id>.cloudera.site (the part after "<dl-name>-gateway." in your
+# DataLake gateway host). Export it in your shell, or put it in local.env (gitignored) next to this file.
+[ -f "$DEMO/local.env" ] && . "$DEMO/local.env"
+: "${CDP_DOMAIN:?set CDP_DOMAIN, e.g. export CDP_DOMAIN=<env-short>.<tenant-id>.cloudera.site}"
+export CDP_DOMAIN
+GW="$PREFIX-aw-dl-gateway.$CDP_DOMAIN"
 USER_NAME="steven.matison"
 
 die() { echo "FAIL: $*" >&2; exit 1; }

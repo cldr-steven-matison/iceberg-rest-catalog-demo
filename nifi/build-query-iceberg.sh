@@ -1,10 +1,12 @@
 #!/bin/sh
-# Add QueryIceberg (custom SQL-with-pushdown read processor, #156) into the existing
+# Add QueryIceberg (custom SQL-with-pushdown read processor) into the existing
 # IcebergRESTCatalogDemo PG, reusing the already-ENABLED CdpRestCatalog (RESTCatalogService
-# -> KnoxOAuth2) and GetIcebergJsonWriter from the #152/#154 eval. Datashare vends S3 creds,
+# -> KnoxOAuth2) and GetIcebergJsonWriter from the GetIceberg flow. Datashare vends S3 creds,
 # so NO catalog.* props are needed here. Three SQL dynamic props -> three relationships.
-# Mirrors build-get-in-152pg.sh. Run from inside the nifi-client pod (FQDN resolves in-cluster).
+# Creates the processor, its three relationship funnels and connections.
+# Run from inside the nifi-client pod (FQDN resolves in-cluster).
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 B="https://mynifi-web.cfm-streaming.svc.cluster.local:8443/nifi-api"
 PG=f79030ac-019f-1000-0000-000005ef9ce5           # IcebergRESTCatalogDemo
 RC=f79031bf-019f-1000-ffff-ffffc1e8f614           # CdpRestCatalog (ENABLED)
@@ -12,7 +14,7 @@ WR=f8db0fc3-019f-1000-ffff-ffffe182db28           # GetIcebergJsonWriter (ENABLE
 NS=poc_uc2; TBL=airlines
 VER=1.0.3-SNAPSHOT
 j() { jq -r "$1"; }
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678"); AUTH="Authorization: Bearer $T"
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD"); AUTH="Authorization: Bearer $T"
 
 # QueryIceberg (bundle 1.0.3), reusing CdpRestCatalog + GetIcebergJsonWriter.
 # Dynamic props (name -> SQL) become output relationships (QueryRecord parity).

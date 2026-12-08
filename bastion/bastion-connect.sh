@@ -32,9 +32,10 @@ Point your browser at the proxy (leave this window running):
         /Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome \\
           --user-data-dir=/tmp/bastion-chrome --proxy-server="socks5://127.0.0.1:$SOCKS_PORT"
 
-Then browse:
-  Trino UI : https://srm-trino-vw.dw-srm-iceberg-cdp-env.a465-9q4k.cloudera.site/ui/
-  Hue      : https://hue-srm-trino-vw.dw-srm-iceberg-cdp-env.a465-9q4k.cloudera.site/
+Then browse (host is your Trino virtual warehouse; find it in the CDW UI, or with
+  cdp dw describe-vw --cluster-id <cluster-id> --vw-id <vw-id>):
+  Trino UI : https://<trino-vw-host>/ui/
+  Hue      : https://hue-<trino-vw-host>/
 
 Ctrl-C here closes the tunnel.
 EOF

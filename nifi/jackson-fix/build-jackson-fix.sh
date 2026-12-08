@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Jackson-NAR fix for NiFi native RESTCatalogService / PutIceberg against the Iceberg REST Catalog.
 #
-# ROOT CAUSE (confirmed live on mynifi-0, CFM 2.6.0.4.3.4.0-234, 2026-08-12):
+# ROOT CAUSE (confirmed live on mynifi-0, CFM 2.6.0.4.3.4.0-234):
 #   PutIceberg -> IcebergCatalogFactory.create() (IcebergCatalogFactory.java:61) loads
 #   iceberg-core-1.5.2.7.3.1.800-74, whose REST serializers reference the pre-2.15 Jackson
 #   nested class com.fasterxml.jackson.databind.PropertyNamingStrategy$KebabCaseStrategy.

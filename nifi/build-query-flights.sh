@@ -1,9 +1,10 @@
 #!/bin/sh
-# Second QueryIceberg processor "QueryFlights" (#156) against the LARGER live table
+# Second QueryIceberg processor "QueryFlights" against the LARGER live table
 # poc_uc2.flights (120k rows, 12 monthly partitions) now shared on the CDP Data Share.
 # Reuses CdpRestCatalog + GetIcebergJsonWriter. Placed below/right of the airlines QueryIceberg.
 # Three SQL dynamic props -> three relationships. Run from inside the nifi-client pod.
 set -e
+: "${NIFI_USER:?set NIFI_USER}" "${NIFI_PASSWORD:?set NIFI_PASSWORD}"   # export in your shell, never commit
 B="https://mynifi-web.cfm-streaming.svc.cluster.local:8443/nifi-api"
 PG=f79030ac-019f-1000-0000-000005ef9ce5           # IcebergRESTCatalogDemo
 RC=f79031bf-019f-1000-ffff-ffffc1e8f614           # CdpRestCatalog (ENABLED)
@@ -11,7 +12,7 @@ WR=f8db0fc3-019f-1000-ffff-ffffe182db28           # GetIcebergJsonWriter (ENABLE
 NS=poc_uc2; TBL=flights
 VER=1.0.3-SNAPSHOT
 j() { jq -r "$1"; }
-T=$(curl -sk -X POST "$B/access/token" -d "username=admin&password=admin12345678"); AUTH="Authorization: Bearer $T"
+T=$(curl -sk -X POST "$B/access/token" --data-urlencode "username=$NIFI_USER" --data-urlencode "password=$NIFI_PASSWORD"); AUTH="Authorization: Bearer $T"
 
 BODY=$(jq -n --arg rc "$RC" --arg wr "$WR" --arg ns "$NS" --arg tbl "$TBL" --arg ver "$VER" '{
   revision:{version:0},

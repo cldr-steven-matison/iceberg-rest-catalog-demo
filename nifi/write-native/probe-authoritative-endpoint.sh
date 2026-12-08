@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Work stream B (#151) — read-only gate.
+# Read-only gate.
 # Mints ONE workload Knox token (steven.matison) and probes for the authoritative
 # (producer) Iceberg REST endpoint — distinct from cdp-datashare-access, which is
 # read-only. Confirms the endpoint accepts a workload token and vends WRITE-capable
@@ -7,7 +7,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."   # -> demo root
 
-GW="srm-iceberg-aw-dl-gateway.srm-iceb.a465-9q4k.cloudera.site"
+: "${CDP_DOMAIN:?set CDP_DOMAIN, e.g. export CDP_DOMAIN=<env-short>.<tenant-id>.cloudera.site}"
+GW="srm-iceberg-aw-dl-gateway.$CDP_DOMAIN"
 DL="srm-iceberg-aw-dl"
 USER="steven.matison"
 PW="$(cat .workload.creds)"
